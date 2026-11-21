@@ -83,13 +83,11 @@ def pick_levels(stars, made):
         return nearest, True
     order = sorted(range(len(stars)), key=lambda i: stars[i])
 
-    def rising(pick):
-        return all(stars[b] == stars[a] or pick[b]["est"] - pick[a]["est"] >= min(STAR_ORDER_GAP, (stars[b] - stars[a]) / 2)
-                   for a, b in zip(order, order[1:]))
-    fits = [p for p in product(*made) if rising(p)]
-    if not fits:
-        return nearest, False
-    return list(min(fits, key=lambda p: sum(near(s, lv) for s, lv in zip(stars, p)))), True
+    def short(pick):
+        return sum(max(0.0, min(STAR_ORDER_GAP, (stars[b] - stars[a]) / 2) - (pick[b]["est"] - pick[a]["est"]))
+                   for a, b in zip(order, order[1:]) if stars[b] != stars[a])
+    best = min(product(*made), key=lambda p: (round(short(p), 3), sum(near(s, lv) for s, lv in zip(stars, p))))
+    return list(best), short(best) < 1e-9
 
 
 def ogg_vorbis(path, lead=0.0):

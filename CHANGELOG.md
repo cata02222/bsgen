@@ -1,5 +1,10 @@
 # Changelog
 
+**1.5.3** (2026-11-21)
+- harder difficulties no longer come out at the same rating on songs that top out
+- no bombs dropped in the spot the hand has to cut next after an upswing
+- fewer odd doubles with both hands in the same outer column
+
 **1.5.2** (2026-11-21)
 - parts of a song that come back get the same notes, like a mapper reusing a section
 - chains come in different lengths and shapes, like human maps

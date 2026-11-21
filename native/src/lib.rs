@@ -539,9 +539,11 @@ impl State {
             if self.pair_off != 0 && !self.notes_now[0].is_empty() && !self.notes_now[1].is_empty() {
                 let left = self.notes_now[0].iter().map(|x| x / 9 % 4).max().unwrap();
                 let right = self.notes_now[1].iter().map(|x| x / 9 % 4).min().unwrap();
+                let lane_in = |h: usize, l| self.notes_now[h].iter().any(|x| x / 9 % 4 == l);
+                let one_outer = (lane_in(0, 3) && lane_in(1, 3)) || (lane_in(0, 0) && lane_in(1, 0));
                 self.pairs_n += 1;
                 self.pairs_off += !(left <= 1 && right >= 2) as i64;
-                self.pairs_crossed += (left > right) as i64;
+                self.pairs_crossed += (left > right || one_outer) as i64;
             }
             if self.stack[0] != 0 || self.stack[1] != 0 {
                 self.moments_n += 1;
@@ -1138,7 +1140,10 @@ impl State {
             let top = self.notes_now[0].iter().map(|x| x / 9 % 4).max().unwrap() as usize;
             for cell in 0..12 {
                 let lane = cell % 4;
-                let a = if lane < top { off + crossed } else if lane <= 1 { off } else { 0.0 };
+                let mut a = if lane < top { off + crossed } else if lane <= 1 { off } else { 0.0 };
+                if lane == top && (top == 0 || top == 3) {
+                    a += crossed;
+                }
                 if a > 0.0 {
                     for d in 0..9 {
                         out.push((self.note(1, cell, d), a));

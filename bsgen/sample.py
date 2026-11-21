@@ -106,8 +106,16 @@ def _comes_through(c, o, d):
 
 CLASH = [[[_comes_through(c, o, d) for d in range(9)] for o in range(12)] for c in range(12)]
 
+def _split_touch(c, d, o, od):
+    if c % 4 != o % 4 or c % 4 not in (0, 3) or abs(c // 4 - o // 4) != 1:
+        return False
+    (low, ld), (high, hd) = sorted(((c, d), (o, od)))
+    down, up = (6, 4) if c % 4 == 0 else (7, 5)
+    return ld == down and hd == up
+
+
 PAIR_BAD = [CLASH[c][o][d] or CLASH[o][c][od] or checks.clap(c % 4, c // 4, d, o % 4, o // 4, od)
-            or checks.in_path(c % 4, c // 4, d, o % 4, o // 4, od)
+            or checks.in_path(c % 4, c // 4, d, o % 4, o // 4, od) or _split_touch(c, d, o, od)
             for c in range(12) for d in range(9) for o in range(12) for od in range(9)]
 
 
@@ -174,8 +182,12 @@ CROSS_PRIOR, CROSS_PUSH, CROSS_MAX = 40, 1.5, 4.0
 CROSS_CELLS = {h: [c for c in range(12) if c % 4 not in HAND_COLS[h]] for h in (0, 1)}
 PAIR_STARS = (2.5, 3.5, 5.5, 7.5, 9.5, 12.5, 13.5)
 PAIR_OFF = (0.28, 0.37, 0.47, 0.55, 0.57, 0.57, 0.65)
-PAIR_CROSSED = (0.005, 0.005, 0.017, 0.034, 0.074, 0.097, 0.154)
+PAIR_CROSSED = (0.005, 0.022, 0.039, 0.077, 0.105, 0.157, 0.239)
 PAIR_PRIOR = 20
+
+
+def pair_crossed(left, right):
+    return max(left) > min(right) or (3 in left and 3 in right) or (0 in left and 0 in right)
 
 
 def cross_args(beat_times, stars):
@@ -707,6 +719,8 @@ class Rules:
             for c in range(12):
                 lane = c % 4
                 a = (off + crossed) if lane < top else off if lane <= 1 else 0.0
+                if lane == top in (0, 3):
+                    a += crossed
                 if a > 0:
                     for d in range(9):
                         out[VOCAB.note(1, c, d)] = out.get(VOCAB.note(1, c, d), 0.0) + a
@@ -786,7 +800,7 @@ class Rules:
                 left, right = self._lanes(0), self._lanes(1)
                 self.pairs_n += 1
                 self.pairs_off += not (max(left) <= 1 and min(right) >= 2)
-                self.pairs_crossed += max(left) > min(right)
+                self.pairs_crossed += pair_crossed(left, right)
             if self.stack[0] or self.stack[1]:
                 self.moments_n += 1
                 self.doubles_n += bool(self.stack[0] and self.stack[1])
@@ -2099,6 +2113,9 @@ def _into_path(bombs, drop, notes, secs, walls, to_seconds, side, cell_gap_beats
         fits = fits and float(secs[n] - np.min(times)) >= RESET_LEAD_S
         cells = {(float(bombs["beat"][j]), int(c), int(bombs["layer"][j])) for j, c in zip(at, to)}
         fits = fits and not any(all((b, c, r) in cells for r in range(3)) for b, c, _ in cells)
+        moved = bombs[at].copy()
+        moved["line"] = to
+        fits = fits and all(_in_path(notes, p, n, moved[k:k + 1]) for k in range(len(moved)))
         if fits:
             bombs["line"][at] = to
             seen = set()
