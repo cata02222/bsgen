@@ -45,7 +45,22 @@ def map_model(version=None):
 LOCAL_PLAYER = LOCAL_MAP.with_name("player.pt")
 
 
+def fine_tuned(name):
+    folder = os.environ.get("BSGEN_FINETUNED")
+    if folder:
+        checkpoint = Path(folder) / f"{name}.safetensors"
+        metadata = checkpoint.with_suffix(".json")
+        if checkpoint.is_file() and metadata.is_file():
+            return checkpoint
+        if checkpoint.exists() or metadata.exists():
+            raise FileNotFoundError(f"Expected both {checkpoint} and {metadata}")
+    return None
+
+
 def player_model():
+    tuned = fine_tuned("player")
+    if tuned is not None:
+        return tuned
     if LOCAL_PLAYER.exists():
         return LOCAL_PLAYER
     return fetch("player.safetensors", "player.json")[0]
@@ -82,6 +97,9 @@ LOCAL_RHYTHM = LOCAL_MAP.with_name("rhythm.pt")
 
 
 def rhythm_model():
+    tuned = fine_tuned("rhythm")
+    if tuned is not None:
+        return tuned
     if LOCAL_RHYTHM.exists():
         return LOCAL_RHYTHM
     return fetch("rhythm.safetensors", "rhythm.json")[0]

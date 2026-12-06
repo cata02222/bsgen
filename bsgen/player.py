@@ -151,11 +151,15 @@ def quiet_spans(objects, min_gap=2.5):
 
 class MotionData(torch.utils.data.Dataset):
 
-    def __init__(self, root, val=False, size=10 ** 8, hard=0.0):
+    def __init__(self, root, val=False, size=10 ** 8, hard=0.0, accuracy=False):
         root = Path(root)
         reps = np.load(root / "replays.npy")
         self.reps = reps[reps["val"] == val]
         self.reps = self.reps[self.reps["frames"] > P + F + 1]
+        self.accuracy = accuracy
+        if accuracy and ("accuracy" not in self.reps.dtype.names or
+                         not np.all((self.reps["accuracy"] >= 0) & (self.reps["accuracy"] <= 1))):
+            raise ValueError("replays.npy needs an accuracy field containing fractions from 0 to 1")
         self.objects = np.load(root / "objects.npy")
         self.maps = np.load(root / "maps.npy")
         self.root, self.val, self.size = root, val, size
@@ -192,7 +196,10 @@ class MotionData(torch.utils.data.Dataset):
         t = float(r["t0"] + s / HZ)
         mp = self.maps[r["map"]]
         ints, times, mask = object_features(window_objects(self.objects[mp["start"]: mp["start"] + mp["count"]], t), t)
-        cond = np.array([r["height"], r["njs"]], np.float32)
+        cond = [r["height"], r["njs"]]
+        if self.accuracy:
+            cond.append(accuracy_input(r["accuracy"]))
+        cond = np.asarray(cond, np.float32)
         return dict(past=m[:P], future=m[P:], ints=ints, times=times, mask=mask, cond=cond)
 
 

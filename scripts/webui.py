@@ -20,7 +20,7 @@ import gradio as gr
 from PIL import Image
 
 import generate
-from bsgen import artwork, beatmap, export, hub, lightmodel, lightseq, rhythm
+from bsgen import artwork, beatmap, export, hub, lightmodel, lightseq, rhythm, tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out" / "web"
@@ -41,7 +41,7 @@ SHOWN = {"ExpertPlus": "Expert+"}
 HIGH_STAR = 12.0
 LEAD_CHECK, LEAD_IN, LEAD_DB = 1.0, 1.0, -45.0
 RED, BLUE = "#e8394b", "#2b8fd8"
-GITHUB = "https://github.com/cata02222/bsgen"
+GITHUB = "https://github.com/GalaxyFSRP1/bsgen"
 GITHUB_MARK = ('<svg viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 '
                '0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 '
                '0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56'
@@ -669,7 +669,8 @@ def build(ckpt, device):
                                         "sounds, so different songs get different stars.", elem_classes="hint")
                 song_stars = gr.State(None)
                 with gr.Group(visible=False) as star_box:
-                    stars = [gr.Slider(1, 15, value=v, step=0.5, label=star_labels(1, v)[0]["label"] if i == 0 else "",
+                    stars = [gr.Slider(1, (tokens.N_STARS - 1) * tokens.STAR_STEP, value=v, step=tokens.STAR_STEP,
+                                       label=star_labels(1, v)[0]["label"] if i == 0 else "",
                                        visible=i == 0) for i, v in enumerate(START_STARS)]
                     with gr.Row():
                         more = gr.Button("+ another difficulty", size="sm")
